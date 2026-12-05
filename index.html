@@ -1,1 +1,51 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AVII AI</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(145deg, #111326, #30204c);
+  color: white;
+  font-family: Arial, sans-serif;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+main { width: 90%; max-width: 420px; padding: 30px 15px; }
+h1 { font-size: 46px; letter-spacing: 5px; color: #e2c5ff; }
+p { color: #d7cce8; }
+button {
+  width: 100%;
+  padding: 18px;
+  margin: 12px 0;
+  border: 1px solid #a88be8;
+  border-radius: 16px;
+  background: #49356d;
+  color: white;
+  font-size: 20px;
+}
+#answer { margin-top: 25px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AVII AI</h1>
+  <p>Твой мир. Твои собеседники.</p>
+  <button onclick="choose('Авилина')">🌸 Авилина</button>
+  <button onclick="choose('Авид')">💙 Авид</button>
+  <div id="answer">Выбери, с кем хочешь познакомиться</div>
+</main>
+<script>
+function choose(name) {
+  document.getElementById('answer').textContent =
+    'Привет! Я ' + name + '. Добро пожаловать в AVII AI!';
+}
+</script>
+</body>
+</html>
