@@ -95,7 +95,7 @@ app.post("/chat", async (req, res) => {
   }
 });
 
-// Создание временного токена для Gemini Live
+// Создание временного токена Gemini Live
 app.post("/api/live-token", async (req, res) => {
   try {
     if (!liveAI) {
