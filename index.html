@@ -7,233 +7,328 @@
 <title>AVII AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#171426;color:white;font-family:Arial,sans-serif}
-.app{max-width:520px;margin:auto;min-height:100vh;display:flex;flex-direction:column;background:#211d35}
-header{text-align:center;padding:18px;border-bottom:1px solid #ffffff20}
-header h1{margin:0;letter-spacing:3px}
-header p{color:#c9c1df;font-size:13px;margin:7px 0 0}
-.characters{display:flex;gap:10px;padding:12px}
+body{margin:0;background:#111426;color:white;font-family:Arial,sans-serif}
+header{text-align:center;padding:18px;background:#1d2039}
+header h1{color:#d8baff;letter-spacing:4px;margin:0}
+header p{color:#bbb;margin:8px 0 0}
+main{max-width:560px;margin:auto;padding:16px}
+.people{display:flex;gap:10px}
+.person,.action{
+ flex:1;padding:14px 8px;border:1px solid #8164ae;
+ border-radius:14px;background:#292445;color:white;font-size:16px
+}
+.person.active{background:#6845a0}
+#chat{height:42vh;min-height:250px;overflow:auto;background:#1b1e33;
+ border-radius:16px;padding:12px;margin-top:16px}
+.message{padding:12px 14px;border-radius:14px;margin:10px 0;
+ max-width:88%;line-height:1.45;overflow-wrap:anywhere}
+.bot{background:#39314f}
+.user{background:#57418a;margin-left:auto}
+form{display:flex;gap:8px;margin-top:12px}
+input{min-width:0;flex:1;padding:14px;border:0;border-radius:12px;font-size:16px}
 button{cursor:pointer}
-.characters button{flex:1;padding:13px;border-radius:13px;border:1px solid #ffffff30;background:#38314f;color:white;font-size:16px}
-.characters button.active{background:#7553b8}
-#messages{flex:1;min-height:220px;max-height:42vh;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.message{max-width:85%;padding:12px 14px;border-radius:15px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
-.user{align-self:flex-end;background:#7553b8}
-.ai{align-self:flex-start;background:#39334e}
-.bottom{display:flex;gap:8px;padding:12px}
-input{flex:1;min-width:0;padding:13px;border:0;border-radius:12px;background:#39334e;color:white;font-size:16px}
-#send{background:#9069d8;color:white;border:0;border-radius:12px;padding:0 18px}
-.call-button{margin:0 12px 14px;padding:15px;border:0;border-radius:14px;background:#268b69;color:white;font-size:16px}
-#callScreen{display:none;position:fixed;inset:0;background:#151321;z-index:5;flex-direction:column;align-items:center;padding:18px}
-.call-top{width:100%;display:flex;justify-content:space-between;align-items:center}
-.call-top button{background:#38314f;color:white;border:0;border-radius:10px;padding:10px}
-.avatar{flex:1;width:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:15px}
-.avatar-face{width:190px;height:190px;border-radius:50%;background:linear-gradient(145deg,#8c68ca,#40305f);display:flex;align-items:center;justify-content:center;font-size:90px;box-shadow:0 0 55px #9069d855}
-.avatar h2{margin:0;font-size:25px}
-.avatar p{color:#c9c1df}
-#localVideo{position:absolute;right:18px;bottom:115px;width:115px;height:155px;object-fit:cover;border-radius:16px;background:#333;border:2px solid #ffffff80}
-.call-controls{display:flex;gap:18px;justify-content:center;padding:20px}
-.call-controls button{width:58px;height:58px;border:0;border-radius:50%;font-size:23px;background:#39334e;color:white}
-.call-controls .end{background:#d94350}
-#callStatus{font-size:12px;color:#c9c1df;text-align:center;padding-bottom:12px}
+.send{padding:0 20px;border:0;border-radius:12px;background:#805ac0;color:white}
+.settings{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.settings button{flex:1;min-width:120px}
+.action{font-size:14px}
+.note{text-align:center;color:#aaa;font-size:12px;margin-top:12px}
+#call{display:none;position:fixed;inset:0;background:#101222;z-index:5;
+ padding:20px;text-align:center;overflow:auto}
+#avatar{font-size:100px;margin:45px auto 15px}
+#callTitle{font-size:22px}
+#localVideo{width:125px;height:165px;object-fit:cover;
+ position:fixed;right:15px;top:15px;border:2px solid #b99be8;
+ border-radius:16px;background:#222}
+.callButtons{display:flex;justify-content:center;gap:12px;
+ flex-wrap:wrap;margin-top:35px}
+.callButtons button{padding:15px;border:0;border-radius:14px;
+ background:#6845a0;color:white;font-size:16px}
+#endCall{background:#b8324a}
+select{background:#292445;color:white;border:1px solid #8164ae;
+ padding:10px;border-radius:10px;max-width:100%}
 </style>
 </head>
 <body>
-<main class="app">
 <header>
 <h1>AVII AI</h1>
-<p>Твои ИИ-собеседники ❤️</p>
+<p>Твой мир. Твои собеседники ❤️</p>
 </header>
 
-<div class="characters">
-<button id="alinaButton" class="active">🌸 Авилина</button>
-<button id="avidButton">💙 Авид</button>
+<main>
+<div class="people">
+<button class="person active" onclick="selectPerson('Авилина',this)">🌸 Авилина</button>
+<button class="person" onclick="selectPerson('Авид',this)">💙 Авид</button>
 </div>
 
-<div id="messages">
-<div class="message ai">Привет! Выбери собеседника и напиши сообщение ❤️</div>
+<div id="chat" aria-live="polite">
+<div class="message bot">Привет! Я Авилина. Рада общению с тобой! ❤️</div>
 </div>
 
-<form class="bottom" id="chatForm">
-<input id="messageInput" placeholder="Напиши сообщение..." autocomplete="off" required>
-<button id="send" type="submit">➤</button>
+<form id="form">
+<input id="message" placeholder="Напиши сообщение..." autocomplete="off">
+<button class="send" type="submit">➤</button>
 </form>
 
-<button class="call-button" id="openCall">📹 Начать видеозвонок</button>
+<div class="settings">
+<button class="action" onclick="toggleSpeech()">🔊 Озвучивание: <span id="speechStatus">Вкл</span></button>
+<button class="action" onclick="startCall()">📹 Видеозвонок</button>
+<button class="action" onclick="startRecognition()">🎙️ Говорить</button>
+</div>
+
+<div class="settings">
+<label>Голос Авилины:
+<select id="voiceFemale"></select></label>
+<label>Голос Авида:
+<select id="voiceMale"></select></label>
+</div>
+
+<p class="note">Голоса предоставляются браузером и зависят от устройства.</p>
 </main>
 
-<section id="callScreen">
-<div class="call-top">
-<strong>AVII AI · Видеозвонок</strong>
-<button id="closeCall">Закрыть ✕</button>
-</div>
-
-<div class="avatar">
-<div class="avatar-face" id="avatarFace">🌸</div>
-<h2 id="callName">Авилина</h2>
-<p>Видеозвонок · предварительный режим</p>
-</div>
-
+<section id="call">
+<div id="avatar">🌸</div>
+<div id="callTitle">Авилина</div>
+<p>Видеозвонок AVII AI</p>
 <video id="localVideo" autoplay playsinline muted></video>
-
-<div id="callStatus">Нажми на камеру, чтобы включить изображение</div>
-
-<div class="call-controls">
-<button id="cameraButton" title="Камера">📷</button>
-<button id="micButton" title="Микрофон">🎙️</button>
-<button class="end" id="endCall" title="Завершить">📞</button>
+<div class="callButtons">
+<button onclick="toggleCamera()">📷 Камера</button>
+<button onclick="startRecognition()">🎙️ Микрофон</button>
+<button id="endCall" onclick="endCall()">Завершить звонок</button>
 </div>
+<p id="callStatus">Камера выключена</p>
 </section>
 
 <script>
-let character="Авилина";
-let conversations={Авилина:[],Авид:[]};
-const storageKey="avii_ai_conversations";
+let current = "Авилина";
+let speakingEnabled = true;
+let cameraStream = null;
+let recognition = null;
 
-try{
- const saved=JSON.parse(localStorage.getItem(storageKey)||"{}");
- for(const name of ["Авилина","Авид"]){
-  if(Array.isArray(saved[name])) conversations[name]=saved[name].filter(x=>x&&["user","model"].includes(x.role)&&typeof x.text==="string").slice(-20);
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+
+let conversations = {};
+try {
+ conversations = JSON.parse(localStorage.getItem("avii_ai_conversations") || "{}");
+} catch(e) {
+ conversations = {};
+}
+
+function saveConversations(){
+ try {
+  localStorage.setItem("avii_ai_conversations",JSON.stringify(conversations));
+ } catch(e) {}
+}
+
+function getHistory(){
+ return (conversations[current] || []).slice(-20);
+}
+
+function addMessage(text,type){
+ const div = document.createElement("div");
+ div.className = "message " + type;
+ div.textContent = text;
+ chat.appendChild(div);
+ chat.scrollTop = chat.scrollHeight;
+}
+
+function selectPerson(name,button){
+ current = name;
+ document.querySelectorAll(".person").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ chat.innerHTML = "";
+ const history = conversations[current] || [];
+ if(history.length){
+  history.forEach(item=>addMessage(item.text,item.role==="user"?"user":"bot"));
+ } else {
+  addMessage(name==="Авилина" ?
+   "Привет! Я Авилина. Рада общению с тобой! ❤️" :
+   "Привет! Я Авид. Я на связи! 💙","bot");
  }
-}catch(e){}
-
-const messages=document.getElementById("messages");
-const input=document.getElementById("messageInput");
-const send=document.getElementById("send");
-const callScreen=document.getElementById("callScreen");
-const video=document.getElementById("localVideo");
-let mediaStream=null;
-let cameraOn=false;
-let micOn=false;
-
-function save(){
- localStorage.setItem(storageKey,JSON.stringify(conversations));
+ updateAvatar();
 }
 
-function addMessage(text,who){
- const el=document.createElement("div");
- el.className="message "+who;
- el.textContent=text;
- messages.appendChild(el);
- messages.scrollTop=messages.scrollHeight;
+function updateAvatar(){
+ document.getElementById("avatar").textContent =
+ current==="Авилина" ? "🌸" : "💙";
+ document.getElementById("callTitle").textContent = current;
 }
 
-function showConversation(){
- messages.innerHTML="";
- const history=conversations[character];
- if(!history.length){
-  addMessage("Привет! Я "+character+". Рад(а) тебя видеть ❤️","ai");
-  return;
+function toggleSpeech(){
+ speakingEnabled = !speakingEnabled;
+ document.getElementById("speechStatus").textContent =
+ speakingEnabled ? "Вкл" : "Выкл";
+ if(!speakingEnabled && "speechSynthesis" in window){
+  speechSynthesis.cancel();
  }
- history.forEach(x=>addMessage(x.text,x.role==="user"?"user":"ai"));
 }
 
-function choose(name){
- character=name;
- document.getElementById("alinaButton").classList.toggle("active",name==="Авилина");
- document.getElementById("avidButton").classList.toggle("active",name==="Авид");
- showConversation();
- updateCallName();
+function speak(text){
+ if(!speakingEnabled || !("speechSynthesis" in window)) return;
+ speechSynthesis.cancel();
+
+ const utterance = new SpeechSynthesisUtterance(text);
+ utterance.lang = "ru-RU";
+ const selector = document.getElementById(
+  current==="Авилина" ? "voiceFemale" : "voiceMale"
+ );
+ const voices = speechSynthesis.getVoices();
+ const selected = voices.find(v=>v.name===selector.value);
+ if(selected) utterance.voice = selected;
+ speechSynthesis.speak(utterance);
 }
 
-document.getElementById("alinaButton").onclick=()=>choose("Авилина");
-document.getElementById("avidButton").onclick=()=>choose("Авид");
+function loadVoices(){
+ if(!("speechSynthesis" in window)) return;
+ const voices = speechSynthesis.getVoices();
+ const russian = voices.filter(v=>v.lang.toLowerCase().startsWith("ru"));
+ const options = russian.length ? russian : voices;
 
-document.getElementById("chatForm").onsubmit=async e=>{
+ ["voiceFemale","voiceMale"].forEach(id=>{
+  const select = document.getElementById(id);
+  const old = select.value;
+  select.innerHTML = "";
+  options.forEach((voice,index)=>{
+   const option = document.createElement("option");
+   option.value = voice.name;
+   option.textContent = voice.name + " (" + voice.lang + ")";
+   select.appendChild(option);
+  });
+  if(options.some(v=>v.name===old)) select.value=old;
+ });
+}
+if("speechSynthesis" in window){
+ loadVoices();
+ speechSynthesis.onvoiceschanged = loadVoices;
+}
+
+document.getElementById("form").addEventListener("submit",async function(e){
  e.preventDefault();
- const message=input.value.trim();
- if(!message||send.disabled)return;
- const history=conversations[character];
- addMessage(message,"user");
- input.value="";
- send.disabled=true;
- addMessage("Печатает...","ai");
+ const value = input.value.trim();
+ if(!value) return;
+
+ input.value = "";
+ addMessage(value,"user");
+
+ if(!conversations[current]) conversations[current]=[];
+ conversations[current].push({role:"user",text:value});
+ saveConversations();
+
+ const loading = document.createElement("div");
+ loading.className="message bot";
+ loading.textContent=current+" печатает...";
+ chat.appendChild(loading);
+ chat.scrollTop=chat.scrollHeight;
+
  try{
-  const response=await fetch("/chat",{
+  const response = await fetch("/chat",{
    method:"POST",
    headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({message,character,history})
+   body:JSON.stringify({
+    message:value,
+    character:current,
+    history:getHistory().slice(0,-1).map(item=>({
+     role:item.role==="user"?"user":"model",
+     text:item.text
+    }))
+   })
   });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Ошибка сервера");
-  history.push({role:"user",text:message},{role:"model",text:data.reply});
-  conversations[character]=history.slice(-20);
-  save();
-  showConversation();
- }catch(error){
-  messages.lastElementChild.remove();
-  addMessage("Не удалось получить ответ. Попробуй ещё раз.","ai");
-  console.error(error);
- }finally{
-  send.disabled=false;
-  input.focus();
- }
-};
 
-function updateCallName(){
- document.getElementById("callName").textContent=character;
- document.getElementById("avatarFace").textContent=character==="Авилина"?"🌸":"💙";
+  const data = await response.json();
+  loading.remove();
+
+  if(!response.ok) throw new Error(data.error || "Ошибка сервера");
+
+  const answer = data.reply || "Не удалось получить ответ.";
+  addMessage(answer,"bot");
+  conversations[current].push({role:"model",text:answer});
+  conversations[current]=conversations[current].slice(-40);
+  saveConversations();
+  speak(answer);
+
+ }catch(error){
+  loading.remove();
+  addMessage("Не удалось связаться с сервером. Попробуй ещё раз. "+error.message,"bot");
+ }
+});
+
+async function startCall(){
+ document.getElementById("call").style.display="block";
+ updateAvatar();
+ await toggleCamera();
 }
 
-document.getElementById("openCall").onclick=()=>{
- updateCallName();
- callScreen.style.display="flex";
-};
+async function toggleCamera(){
+ const video = document.getElementById("localVideo");
+ const status = document.getElementById("callStatus");
 
-async function startCamera(){
+ if(cameraStream){
+  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+  video.srcObject=null;
+  status.textContent="Камера выключена";
+  return;
+ }
+
  try{
-  mediaStream=await navigator.mediaDevices.getUserMedia({
+  cameraStream=await navigator.mediaDevices.getUserMedia({
    video:{facingMode:"user"},
-   audio:true
+   audio:false
   });
-  video.srcObject=mediaStream;
-  cameraOn=true;
-  micOn=true;
-  updateControls();
-  document.getElementById("callStatus").textContent="Камера и микрофон включены на устройстве";
+  video.srcObject=cameraStream;
+  status.textContent="Камера включена";
  }catch(error){
-  document.getElementById("callStatus").textContent="Не удалось включить камеру или микрофон. Проверь разрешения браузера.";
-  console.error(error);
+  status.textContent="Не удалось включить камеру. Проверь разрешение браузера.";
  }
 }
 
-function updateControls(){
- document.getElementById("cameraButton").textContent=cameraOn?"📷":"🚫";
- document.getElementById("micButton").textContent=micOn?"🎙️":"🔇";
- if(mediaStream){
-  mediaStream.getVideoTracks().forEach(t=>t.enabled=cameraOn);
-  mediaStream.getAudioTracks().forEach(t=>t.enabled=micOn);
+function endCall(){
+ if(cameraStream){
+  cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+ }
+ document.getElementById("localVideo").srcObject=null;
+ document.getElementById("call").style.display="none";
+ if(recognition){
+  try{recognition.stop()}catch(e){}
  }
 }
 
-document.getElementById("cameraButton").onclick=()=>{
- if(!mediaStream){startCamera();return;}
- cameraOn=!cameraOn;
- updateControls();
-};
+function startRecognition(){
+ const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
 
-document.getElementById("micButton").onclick=()=>{
- if(!mediaStream){startCamera();return;}
- micOn=!micOn;
- updateControls();
-};
-
-function stopCall(){
- if(mediaStream){
-  mediaStream.getTracks().forEach(t=>t.stop());
-  mediaStream=null;
+ if(!SpeechRecognition){
+  alert("Голосовой ввод не поддерживается этим браузером. Используй диктовку клавиатуры iPhone.");
+  return;
  }
- video.srcObject=null;
- cameraOn=false;
- micOn=false;
- updateControls();
- callScreen.style.display="none";
+
+ if(recognition){
+  try{recognition.stop()}catch(e){}
+ }
+
+ recognition = new SpeechRecognition();
+ recognition.lang="ru-RU";
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+
+ recognition.onresult=function(event){
+  input.value=event.results[0][0].transcript;
+  document.getElementById("form").requestSubmit();
+ };
+
+ recognition.onerror=function(){
+  document.getElementById("callStatus").textContent=
+   "Не удалось распознать речь. Попробуй ещё раз.";
+ };
+
+ try{
+  recognition.start();
+  document.getElementById("callStatus").textContent="Слушаю...";
+ }catch(e){
+  alert("Не удалось запустить микрофон. Попробуй ещё раз.");
+ }
 }
-
-document.getElementById("endCall").onclick=stopCall;
-document.getElementById("closeCall").onclick=stopCall;
-
-showConversation();
 </script>
 </body>
 </html>
