@@ -16,12 +16,13 @@ main{max-width:520px;margin:auto;padding:20px}
 .person{flex:1;padding:20px 8px;border:1px solid #8164ae;border-radius:15px;background:#292445;color:white;font-size:18px}
 .person.active{background:#6845a0}
 #chat{height:48vh;min-height:260px;overflow:auto;background:#1b1e33;border-radius:16px;padding:15px;margin-top:20px}
-.message{padding:12px 14px;border-radius:14px;margin:10px 0;max-width:85%;line-height:1.4}
+.message{padding:12px 14px;border-radius:14px;margin:10px 0;max-width:85%;line-height:1.4;white-space:pre-wrap}
 .bot{background:#39314f}
 .user{background:#57418a;margin-left:auto}
 form{display:flex;gap:8px;margin-top:12px}
 input{min-width:0;flex:1;padding:15px;border:0;border-radius:12px;font-size:16px}
 .send{padding:0 18px;border:0;border-radius:12px;background:#805ac0;color:white;font-size:16px}
+.send:disabled{opacity:.5}
 .note{text-align:center;color:#aaa;font-size:12px;margin-top:14px}
 </style>
 </head>
@@ -35,40 +36,77 @@ input{min-width:0;flex:1;padding:15px;border:0;border-radius:12px;font-size:16px
 <button class="person active" onclick="selectPerson('Авилина',this)">🌸 Авилина</button>
 <button class="person" onclick="selectPerson('Авид',this)">💙 Авид</button>
 </div>
+
 <div id="chat" aria-live="polite">
 <div class="message bot">Привет! Выбери собеседника и напиши сообщение ❤️</div>
 </div>
+
 <form id="form">
 <input id="message" placeholder="Напиши сообщение..." autocomplete="off">
-<button class="send" type="submit">➤</button>
+<button class="send" id="send" type="submit">➤</button>
 </form>
-<p class="note">Демонстрационная версия. Настоящий ИИ подключим следующим этапом.</p>
+<p class="note">AVII AI · Настоящий ИИ</p>
 </main>
+
 <script>
 let current='Авилина';
+
 function selectPerson(name,button){
- current=name;
- document.querySelectorAll('.person').forEach(b=>b.classList.remove('active'));
- button.classList.add('active');
- document.getElementById('chat').innerHTML=
- '<div class="message bot">Привет! Я '+name+'. Рада общению с тобой! ❤️</div>';
+  current=name;
+  document.querySelectorAll('.person').forEach(b=>b.classList.remove('active'));
+  button.classList.add('active');
+  document.getElementById('chat').innerHTML=
+    '<div class="message bot">Привет! Я '+name+'. Рада общению с тобой! ❤️</div>';
 }
-document.getElementById('form').addEventListener('submit',function(e){
- e.preventDefault();
- const input=document.getElementById('message');
- const value=input.value.trim();
- if(!value)return;
- const chat=document.getElementById('chat');
- const user=document.createElement('div');
- user.className='message user';
- user.textContent=value;
- chat.appendChild(user);
- const reply=document.createElement('div');
- reply.className='message bot';
- reply.textContent='Я '+current+'. Я получила твоё сообщение! Настоящие ответы ИИ подключим совсем скоро. ❤️';
- chat.appendChild(reply);
- input.value='';
- chat.scrollTop=chat.scrollHeight;
+
+document.getElementById('form').addEventListener('submit',async function(e){
+  e.preventDefault();
+
+  const input=document.getElementById('message');
+  const send=document.getElementById('send');
+  const value=input.value.trim();
+  if(!value)return;
+
+  const chat=document.getElementById('chat');
+
+  const user=document.createElement('div');
+  user.className='message user';
+  user.textContent=value;
+  chat.appendChild(user);
+
+  input.value='';
+  send.disabled=true;
+
+  const reply=document.createElement('div');
+  reply.className='message bot';
+  reply.textContent='Думаю... ❤️';
+  chat.appendChild(reply);
+  chat.scrollTop=chat.scrollHeight;
+
+  try{
+    const response=await fetch('/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        message:value,
+        character:current
+      })
+    });
+
+    const data=await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error||'Ошибка сервера');
+    }
+
+    reply.textContent=data.reply;
+  }catch(error){
+    reply.textContent='Не удалось получить ответ. Попробуй ещё раз.';
+    console.error(error);
+  }
+
+  send.disabled=false;
+  chat.scrollTop=chat.scrollHeight;
 });
 </script>
 </body>
