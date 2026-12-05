@@ -12,10 +12,15 @@ const PORT = process.env.PORT || 3000;
 const apiKey = process.env.GEMINI_API_KEY;
 
 const textAI = new GoogleGenerativeAI(apiKey || "");
+
 const liveAI = apiKey
-  ? new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1alpha" } })
+  ? new GoogleGenAI({
+      apiKey,
+      httpOptions: { apiVersion: "v1beta" }
+    })
   : null;
 
+// Текстовый чат Авида и Авилины
 app.post("/chat", async (req, res) => {
   try {
     if (!apiKey) {
@@ -34,7 +39,7 @@ app.post("/chat", async (req, res) => {
 
     const systemInstruction = character === "Авилина"
       ? "Ты Авилина, дружелюбная женская ИИ-собеседница. Отвечай тепло и естественно на языке пользователя."
-      : "Ты Авид, дружелюбный мужской ИИ-собеседник. Отвечай естественно и уверенно на языке пользователя.";
+      : "Ты Авид, дружелюбный мужской ИИ-собеседник. Отвечай уверенно и естественно на языке пользователя.";
 
     const safeHistory = Array.isArray(history)
       ? history
@@ -66,10 +71,13 @@ app.post("/chat", async (req, res) => {
   }
 });
 
+// Временный токен для настоящего видеозвонка
 app.post("/api/live-token", async (req, res) => {
   try {
     if (!liveAI) {
-      return res.status(503).json({ error: "Нет API-ключа" });
+      return res.status(503).json({
+        error: "Не настроен GEMINI_API_KEY"
+      });
     }
 
     const now = Date.now();
@@ -77,12 +85,15 @@ app.post("/api/live-token", async (req, res) => {
     const token = await liveAI.authTokens.create({
       config: {
         uses: 1,
-        newSessionExpireTime:
-          new Date(now + 60 * 1000).toISOString(),
+
         expireTime:
           new Date(now + 30 * 60 * 1000).toISOString(),
+
+        newSessionExpireTime:
+          new Date(now + 60 * 1000).toISOString(),
+
         liveConnectConstraints: {
-          model: "gemini-2.5-flash-native-audio-preview-12-2025",
+          model: "gemini-4-live",
           config: {
             responseModalities: ["AUDIO"],
             sessionResumption: {}
@@ -92,10 +103,14 @@ app.post("/api/live-token", async (req, res) => {
     });
 
     res.set("Cache-Control", "no-store");
-    res.json({ token: token.name });
+
+    res.json({
+      token: token.name
+    });
 
   } catch (error) {
     console.error("Live token error:", error);
+
     res.status(500).json({
       error: "Не удалось создать токен видеозвонка"
     });
