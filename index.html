@@ -2,112 +2,343 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AVII AI</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#111426;color:white;font-family:Arial,sans-serif}
-header{text-align:center;padding:22px;background:#1d2039}
-header h1{color:#d8baff;letter-spacing:4px;margin:0}
-header p{color:#bbb;margin-bottom:0}
-main{max-width:520px;margin:auto;padding:20px}
-.people{display:flex;gap:12px}
-.person{flex:1;padding:20px 8px;border:1px solid #8164ae;border-radius:15px;background:#292445;color:white;font-size:18px}
-.person.active{background:#6845a0}
-#chat{height:48vh;min-height:260px;overflow:auto;background:#1b1e33;border-radius:16px;padding:15px;margin-top:20px}
-.message{padding:12px 14px;border-radius:14px;margin:10px 0;max-width:85%;line-height:1.4;white-space:pre-wrap}
-.bot{background:#39314f}
-.user{background:#57418a;margin-left:auto}
-form{display:flex;gap:8px;margin-top:12px}
-input{min-width:0;flex:1;padding:15px;border:0;border-radius:12px;font-size:16px}
-.send{padding:0 18px;border:0;border-radius:12px;background:#805ac0;color:white;font-size:16px}
-.send:disabled{opacity:.5}
-.note{text-align:center;color:#aaa;font-size:12px;margin-top:14px}
-</style>
-</head>
-<body>
-<header>
-<h1>AVII AI</h1>
-<p>Твой мир. Твои собеседники.</p>
-</header>
-<main>
-<div class="people">
-<button class="person active" onclick="selectPerson('Авилина',this)">🌸 Авилина</button>
-<button class="person" onclick="selectPerson('Авид',this)">💙 Авид</button>
-</div>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AVII AI</title>
+  <style>
+    * { box-sizing: border-box; }
 
-<div id="chat" aria-live="polite">
-<div class="message bot">Привет! Выбери собеседника и напиши сообщение ❤️</div>
-</div>
-
-<form id="form">
-<input id="message" placeholder="Напиши сообщение..." autocomplete="off">
-<button class="send" id="send" type="submit">➤</button>
-</form>
-<p class="note">AVII AI · Настоящий ИИ</p>
-</main>
-
-<script>
-let current='Авилина';
-
-function selectPerson(name,button){
-  current=name;
-  document.querySelectorAll('.person').forEach(b=>b.classList.remove('active'));
-  button.classList.add('active');
-  document.getElementById('chat').innerHTML=
-    '<div class="message bot">Привет! Я '+name+'. Рада общению с тобой! ❤️</div>';
-}
-
-document.getElementById('form').addEventListener('submit',async function(e){
-  e.preventDefault();
-
-  const input=document.getElementById('message');
-  const send=document.getElementById('send');
-  const value=input.value.trim();
-  if(!value)return;
-
-  const chat=document.getElementById('chat');
-
-  const user=document.createElement('div');
-  user.className='message user';
-  user.textContent=value;
-  chat.appendChild(user);
-
-  input.value='';
-  send.disabled=true;
-
-  const reply=document.createElement('div');
-  reply.className='message bot';
-  reply.textContent='Думаю... ❤️';
-  chat.appendChild(reply);
-  chat.scrollTop=chat.scrollHeight;
-
-  try{
-    const response=await fetch('/chat',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        message:value,
-        character:current
-      })
-    });
-
-    const data=await response.json();
-
-    if(!response.ok){
-      throw new Error(data.error||'Ошибка сервера');
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #17142b, #292044);
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 15px;
     }
 
-    reply.textContent=data.reply;
-  }catch(error){
-    reply.textContent='Не удалось получить ответ. Попробуй ещё раз.';
-    console.error(error);
-  }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      height: 85vh;
+      min-height: 500px;
+      background: #211d35;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 10px 40px #0006;
+    }
 
-  send.disabled=false;
-  chat.scrollTop=chat.scrollHeight;
-});
-</script>
+    header {
+      text-align: center;
+      padding: 20px;
+      border-bottom: 1px solid #ffffff20;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      letter-spacing: 3px;
+    }
+
+    header p {
+      margin: 0;
+      color: #c9c1df;
+      font-size: 13px;
+    }
+
+    .characters {
+      display: flex;
+      gap: 10px;
+      padding: 15px;
+    }
+
+    .characters button {
+      flex: 1;
+      padding: 13px;
+      border: 1px solid #ffffff30;
+      border-radius: 14px;
+      background: #38314f;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .characters button.active {
+      background: #7553b8;
+      border-color: #bca0ff;
+    }
+
+    #messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .message {
+      max-width: 85%;
+      padding: 12px 15px;
+      border-radius: 16px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #7553b8;
+    }
+
+    .ai {
+      align-self: flex-start;
+      background: #39334e;
+    }
+
+    .bottom {
+      padding: 15px;
+      border-top: 1px solid #ffffff20;
+      display: flex;
+      gap: 8px;
+    }
+
+    #messageInput {
+      flex: 1;
+      min-width: 0;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      outline: none;
+      background: #39334e;
+      color: white;
+      font-size: 16px;
+    }
+
+    #sendButton {
+      padding: 0 18px;
+      border: none;
+      border-radius: 14px;
+      background: #9069d8;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: center;
+      padding: 0 15px 12px;
+    }
+
+    .clear {
+      background: transparent;
+      color: #c9c1df;
+      border: 1px solid #ffffff30;
+      border-radius: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <header>
+      <h1>AVII AI</h1>
+      <p>Твои ИИ-собеседники ❤️</p>
+    </header>
+
+    <div class="characters">
+      <button id="alinaButton" class="active">🌸 Авилина</button>
+      <button id="avidButton">💙 Авид</button>
+    </div>
+
+    <div id="messages">
+      <div class="message ai">
+        Привет! Выбери собеседника и напиши сообщение ❤️
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="clear" id="clearButton">Очистить переписку</button>
+    </div>
+
+    <form class="bottom" id="chatForm">
+      <input
+        id="messageInput"
+        type="text"
+        placeholder="Напиши сообщение..."
+        autocomplete="off"
+        required
+      >
+      <button id="sendButton" type="submit">➤</button>
+    </form>
+  </main>
+
+  <script>
+    let character = "Авилина";
+
+    const conversations = {
+      Авилина: [],
+      Авид: []
+    };
+
+    const storageKey = "avii_ai_conversations";
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
+
+      for (const name of ["Авилина", "Авид"]) {
+        if (Array.isArray(saved[name])) {
+          conversations[name] = saved[name].filter(item =>
+            item &&
+            ["user", "model"].includes(item.role) &&
+            typeof item.text === "string"
+          ).slice(-20);
+        }
+      }
+    } catch (error) {
+      console.log("Не удалось загрузить историю");
+    }
+
+    const messages = document.getElementById("messages");
+    const input = document.getElementById("messageInput");
+    const sendButton = document.getElementById("sendButton");
+    const alinaButton = document.getElementById("alinaButton");
+    const avidButton = document.getElementById("avidButton");
+
+    function saveConversations() {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify(conversations)
+      );
+    }
+
+    function addMessage(text, sender) {
+      const element = document.createElement("div");
+      element.className = "message " + sender;
+      element.textContent = text;
+      messages.appendChild(element);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function showConversation() {
+      messages.innerHTML = "";
+
+      const history = conversations[character];
+
+      if (history.length === 0) {
+        addMessage(
+          "Привет! Я " + character + ". Рад(а) тебя видеть ❤️",
+          "ai"
+        );
+        return;
+      }
+
+      history.forEach(item => {
+        addMessage(
+          item.text,
+          item.role === "user" ? "user" : "ai"
+        );
+      });
+    }
+
+    function selectCharacter(name) {
+      character = name;
+
+      alinaButton.classList.toggle("active", name === "Авилина");
+      avidButton.classList.toggle("active", name === "Авид");
+
+      showConversation();
+    }
+
+    alinaButton.addEventListener("click", () => {
+      selectCharacter("Авилина");
+    });
+
+    avidButton.addEventListener("click", () => {
+      selectCharacter("Авид");
+    });
+
+    document.getElementById("clearButton").addEventListener("click", () => {
+      conversations[character] = [];
+      saveConversations();
+      showConversation();
+    });
+
+    document.getElementById("chatForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const message = input.value.trim();
+
+      if (!message || sendButton.disabled) return;
+
+      const history = conversations[character];
+
+      addMessage(message, "user");
+      input.value = "";
+      sendButton.disabled = true;
+
+      addMessage("Печатает...", "ai");
+
+      try {
+        const response = await fetch("/chat", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message,
+            character,
+            history: history
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Ошибка сервера");
+        }
+
+        history.push({
+          role: "user",
+          text: message
+        });
+
+        history.push({
+          role: "model",
+          text: data.reply
+        });
+
+        conversations[character] = history.slice(-20);
+        saveConversations();
+
+        showConversation();
+
+      } catch (error) {
+        messages.lastElementChild.remove();
+        addMessage(
+          "Не удалось получить ответ. Попробуй ещё раз.",
+          "ai"
+        );
+        console.error(error);
+      } finally {
+        sendButton.disabled = false;
+        input.focus();
+      }
+    });
+
+    showConversation();
+  </script>
 </body>
 </html>
