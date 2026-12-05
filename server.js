@@ -17,7 +17,7 @@ app.post("/chat", async (req, res) => {
     }
 
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite,
       systemInstruction:
         character === "Авилина"
           ? "Ты Авилина, дружелюбная женская ИИ-собеседница. Отвечай тепло, естественно и на русском языке."
