@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 
 const app = express();
 
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "15mb" }));
 app.use(express.static("."));
 
 const PORT = process.env.PORT || 3000;
@@ -137,6 +137,84 @@ app.post("/api/live-token", async (req, res) => {
 
     res.status(500).json({
       error: "Не удалось создать токен видеозвонка"
+    });
+  }
+});
+
+
+// ИИ-редактирование фотографий для Авилины и Авида
+app.post("/api/edit-image", async (req, res) => {
+  try {
+    if (!textAI) {
+      return res.status(503).json({
+        error: "На сервере не настроен GEMINI_API_KEY. Добавь существующий ключ Gemini в настройки Render."
+      });
+    }
+
+    const { imageBase64, mimeType, prompt, character } = req.body || {};
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (
+      typeof imageBase64 !== "string" ||
+      !imageBase64 ||
+      imageBase64.length > 14 * 1024 * 1024 ||
+      !allowedTypes.includes(mimeType) ||
+      typeof prompt !== "string" ||
+      !prompt.trim() ||
+      prompt.length > 2000 ||
+      !["Авилина", "Авид"].includes(character)
+    ) {
+      return res.status(400).json({
+        error: "Проверь фотографию и описание. Поддерживаются JPG, PNG и WebP до 10 МБ."
+      });
+    }
+
+    const result = await textAI.models.generateContent({
+      model: "gemini-2.5-flash-image",
+      contents: [{
+        role: "user",
+        parts: [
+          {
+            inlineData: {
+              mimeType,
+              data: imageBase64
+            }
+          },
+          {
+            text:
+              (character === "Авилина"
+                ? "Ты Авилина, ИИ-фотохудожница."
+                : "Ты Авид, ИИ-фотохудожник.") +
+              " Отредактируй приложенную фотографию по инструкции пользователя. " +
+              "Сохраняй личность, узнаваемость и естественные черты людей, если пользователь явно не просит обратного. " +
+              "Верни готовое изображение. Инструкция: " + prompt.trim()
+          }
+        ]
+      }],
+      config: {
+        responseModalities: ["TEXT", "IMAGE"]
+      }
+    });
+
+    const parts = result.candidates?.[0]?.content?.parts || [];
+    const imagePart = parts.find(part => part.inlineData?.data);
+    const textPart = parts.find(part => part.text);
+
+    if (!imagePart) {
+      return res.status(502).json({
+        error: textPart?.text || "Модель не вернула изображение. Попробуй другую инструкцию."
+      });
+    }
+
+    res.json({
+      imageBase64: imagePart.inlineData.data,
+      mimeType: imagePart.inlineData.mimeType || "image/png",
+      reply: textPart?.text || character + " обработал(а) фотографию!"
+    });
+  } catch (error) {
+    console.error("Image editing error:", error);
+    res.status(500).json({
+      error: "Ошибка обработки изображения. Проверь доступность модели Gemini для текущего ключа и попробуй позже."
     });
   }
 });
