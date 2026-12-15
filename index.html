@@ -32,6 +32,18 @@ button{cursor:pointer}
 .settings button{flex:1;min-width:120px}
 .action{font-size:14px}
 .note{text-align:center;color:#aaa;font-size:12px;margin-top:12px}
+
+.photo-studio{margin-top:18px;padding:16px;border:1px solid #8164ae;border-radius:18px;background:linear-gradient(145deg,#211d35,#171a2c)}
+.photo-studio h2{margin:0 0 6px;color:#e3c88e;font-size:20px}
+.photo-studio .sub{margin:0 0 14px;color:#bbb;font-size:13px}
+.photo-upload{display:block;width:100%;padding:12px;background:#292445;border:1px dashed #a58acb;border-radius:12px;color:#fff}
+.photo-preview{display:none;width:100%;max-height:360px;object-fit:contain;margin-top:12px;border-radius:12px;background:#101222}
+.photo-prompt{width:100%;min-height:90px;margin-top:12px;padding:12px;border:1px solid #55466f;border-radius:12px;background:#111426;color:white;font:inherit;resize:vertical}
+.photo-run{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:linear-gradient(90deg,#9a7441,#d4b16e);color:#17131e;font-weight:bold;font-size:15px}
+.photo-result{display:none;width:100%;margin-top:14px;border-radius:12px}
+.photo-status{color:#d9c8f2;font-size:13px;min-height:20px;margin-top:9px;white-space:pre-wrap}
+.photo-download{display:none;color:#e8ce9a;margin-top:10px;text-decoration:underline}
+
 #call{display:none;position:fixed;inset:0;background:#101222;z-index:5;
  padding:20px;text-align:center;overflow:auto}
 #avatar{font-size:100px;margin:45px auto 15px}
@@ -81,6 +93,19 @@ select{background:#292445;color:white;border:1px solid #8164ae;
 <label>Голос Авида:
 <select id="voiceMale"></select></label>
 </div>
+
+
+<section class="photo-studio" aria-labelledby="photoTitle">
+  <h2 id="photoTitle">✨ AVII PHOTO AI</h2>
+  <p class="sub">Одна фотостудия для Авилины и Авида. Загрузи фото и опиши, что изменить.</p>
+  <input class="photo-upload" id="photoInput" type="file" accept="image/jpeg,image/png,image/webp">
+  <img id="photoPreview" class="photo-preview" alt="Предпросмотр исходной фотографии">
+  <textarea id="photoPrompt" class="photo-prompt" placeholder="Например: замени фон на ночной Дубай, сохрани моё лицо и естественные черты..."></textarea>
+  <button class="photo-run" id="photoRun" type="button" onclick="editPhoto()">✨ Обработать фотографию</button>
+  <div id="photoStatus" class="photo-status" role="status" aria-live="polite"></div>
+  <img id="photoResult" class="photo-result" alt="Результат редактирования">
+  <a id="photoDownload" class="photo-download" download="avii-photo.png">⬇️ Сохранить готовое фото</a>
+</section>
 
 <p class="note">Голоса предоставляются браузером и зависят от устройства.</p>
 </main>
@@ -251,6 +276,95 @@ document.getElementById("form").addEventListener("submit",async function(e){
   addMessage("Не удалось связаться с сервером. Попробуй ещё раз. "+error.message,"bot");
  }
 });
+
+
+let selectedPhotoData = null;
+let selectedPhotoMime = null;
+let editedPhotoUrl = null;
+
+document.getElementById("photoInput").addEventListener("change", function(event){
+ const file = event.target.files && event.target.files[0];
+ const status = document.getElementById("photoStatus");
+ const preview = document.getElementById("photoPreview");
+ const result = document.getElementById("photoResult");
+ const download = document.getElementById("photoDownload");
+ if(!file) return;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+  status.textContent = "Выбери фотографию в формате JPG, PNG или WebP.";
+  event.target.value = "";
+  return;
+ }
+ if(file.size > 10 * 1024 * 1024){
+  status.textContent = "Файл слишком большой. Максимальный размер фотографии: 10 МБ.";
+  event.target.value = "";
+  return;
+ }
+ const reader = new FileReader();
+ reader.onload = function(){
+  selectedPhotoData = String(reader.result).split(",")[1];
+  selectedPhotoMime = file.type;
+  preview.src = reader.result;
+  preview.style.display = "block";
+  result.style.display = "none";
+  download.style.display = "none";
+  status.textContent = "Фото загружено. Теперь напиши, что нужно изменить.";
+ };
+ reader.onerror = function(){
+  status.textContent = "Не удалось прочитать фотографию. Попробуй другой файл.";
+ };
+ reader.readAsDataURL(file);
+});
+
+async function editPhoto(){
+ const prompt = document.getElementById("photoPrompt").value.trim();
+ const button = document.getElementById("photoRun");
+ const status = document.getElementById("photoStatus");
+ const result = document.getElementById("photoResult");
+ const download = document.getElementById("photoDownload");
+ if(!selectedPhotoData){
+  status.textContent = "Сначала загрузи фотографию.";
+  return;
+ }
+ if(!prompt){
+  status.textContent = "Напиши, как именно обработать фотографию.";
+  return;
+ }
+ button.disabled = true;
+ button.textContent = "⏳ Авилина и Авид работают...";
+ status.textContent = "Отправляем фото на обработку. Это может занять некоторое время.";
+ result.style.display = "none";
+ download.style.display = "none";
+ try{
+  const response = await fetch("/api/edit-image",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    imageBase64:selectedPhotoData,
+    mimeType:selectedPhotoMime,
+    prompt,
+    character:current
+   })
+  });
+  const data = await response.json();
+  if(!response.ok) throw new Error(data.error || "Не удалось обработать фото.");
+  if(!data.imageBase64) throw new Error("ИИ не вернул готовое изображение. Попробуй изменить описание.");
+  if(editedPhotoUrl) URL.revokeObjectURL(editedPhotoUrl);
+  const bytes = Uint8Array.from(atob(data.imageBase64), c=>c.charCodeAt(0));
+  const blob = new Blob([bytes],{type:data.mimeType || "image/png"});
+  editedPhotoUrl = URL.createObjectURL(blob);
+  result.src = editedPhotoUrl;
+  result.style.display = "block";
+  download.href = editedPhotoUrl;
+  download.download = "avii-photo." + ((data.mimeType || "image/png").split("/")[1] || "png");
+  download.style.display = "inline-block";
+  status.textContent = (data.reply || current + " готов(а)!") + " Готовое фото можно сохранить.";
+ }catch(error){
+  status.textContent = "Не получилось обработать фото: " + error.message;
+ }finally{
+  button.disabled = false;
+  button.textContent = "✨ Обработать фотографию";
+ }
+}
 
 async function startCall(){
  document.getElementById("call").style.display="block";
